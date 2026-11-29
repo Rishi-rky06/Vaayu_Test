@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Broadcasts{% endblock %}
+{% block content %}
+<h1>Broadcasts</h1>
+<form class="card" method="post" action="/broadcasts" hx-post="/broadcasts/preview" hx-trigger="change" hx-target="#preview" hx-swap="innerHTML">
+  <h2 style="margin-top:0">New broadcast</h2>
+  <div class="row">
+    <label>Name<input name="name" required></label>
+    <label>Approved template<select name="template_id" required>{% for t in tpls %}<option value="{{ t.id }}">{{ t.wa_name }} ({{ t.language }}) {{ t.buttons|join(' / ') }}</option>{% else %}<option value="">No approved templates yet</option>{% endfor %}</select></label>
+    <label>Body params, separated by | (e.g. {name} | {city})<input name="params" size="30"></label>
+    <label>Send at (IST, empty = now)<input type="datetime-local" name="scheduled_at"></label>
+  </div>
+  <h2>Segment</h2>
+  <div class="row">
+    <label>Stages<select name="stages" multiple size="5">{% for s in stages %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label>Sources<select name="sources" multiple size="5">{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label>Cities<select name="cities" multiple size="5">{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label>Min score<input name="min_score" type="number" style="width:80px"></label>
+    <label>Max score<input name="max_score" type="number" style="width:80px"></label>
+    <label>Dealer<select name="dealer_id"><option value="">Any</option>{% for d in dealers %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+  </div>
+  <p id="preview" class="muted">Change the segment to see how many contacts match.</p>
+  <button>Schedule</button>
+</form>
+<table>
+  <tr><th>Name</th><th>Template</th><th>When</th><th>Status</th><th>Sent</th><th>Delivered</th><th>Read</th><th>Failed</th><th>Clicks</th><th></th></tr>
+  {% for b in items %}{% set st = stats[b.id] %}
+  <tr><td>{{ b.name }}</td><td>{{ b.template.wa_name }}</td><td>{{ b.scheduled_at|dt }}</td><td>{{ b.status }}</td>
+    <td>{{ st.sent }}/{{ st.total }}</td><td>{{ st.delivered }}</td><td>{{ st.read }}</td><td>{{ st.failed }}</td>
+    <td class="small">{% for k, v in st.clicks.items() %}{{ k }}: {{ v }}<br>{% endfor %}</td>
+    <td>{% if b.status in ('scheduled','sending') %}<form class="inline" method="post" action="/broadcasts/{{ b.id }}/cancel"><button class="ghost">Cancel</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="10" class="muted">No broadcasts yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

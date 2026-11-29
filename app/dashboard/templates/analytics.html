@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between"><h1>Analytics</h1>
+<form method="get"><select name="days" onchange="this.form.submit()">{% for d in [7, 30, 90] %}<option value="{{ d }}" {{ 'selected' if d==days }}>Last {{ d }} days</option>{% endfor %}</select></form></div>
+<div class="grid3">
+  <div class="card"><div class="muted small">Median first response</div><div class="stat">{% if median_frt is not none %}{{ '%.0f'|format(median_frt) }} s{% else %}—{% endif %}</div></div>
+  <div class="card"><div class="muted small">Leads handled</div><div class="stat">{{ handled }}</div><div class="small muted">Cost per lead handled: {{ cost_per_lead|money if cost_per_lead else '—' }}</div></div>
+  <div class="card"><div class="muted small">Revenue collected (payment links)</div><div class="stat">{{ revenue|money }}</div></div>
+  <div class="card"><div class="muted small">AI messages / human messages</div><div class="stat">{{ ai_msgs }} / {{ human_msgs }}</div></div>
+  <div class="card"><div class="muted small">Handoffs to humans</div><div class="stat">{{ handoffs }}</div></div>
+  <div class="card"><div class="muted small">New leads, last 14 days</div>
+    <table>{% for d, n in daily %}<tr><td class="small">{{ d|dt('%d %b') }}</td><td style="width:70%"><div class="bar" style="width:{{ [n * 5, 100]|min }}%"></div></td><td>{{ n }}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="grid2">
+<div class="card"><h2 style="margin-top:0">Funnel (all time)</h2>
+<table>{% for stage, n in funnel %}<tr><td style="width:110px">{{ stage }}</td><td><div class="bar" style="width:{{ (n / max_funnel * 100)|round }}%;min-width:2px"></div></td><td style="width:50px">{{ n }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Conversion by source</h2>
+<table><tr><th>Source</th><th>Leads</th><th>Won</th><th>Rate</th></tr>{% for r in by_source %}<tr><td>{{ r.source }}</td><td>{{ r.total }}</td><td>{{ r.won }}</td><td>{{ '%.1f'|format(r.rate) }}%</td></tr>{% else %}<tr><td colspan="4" class="muted">No data.</td></tr>{% endfor %}</table></div>
+</div>
+<div class="grid2">
+<div class="card"><h2 style="margin-top:0">Lead scoring model</h2>
+{% if score_model %}<p class="small">Trained on {{ score_model.n }} won/lost leads. AUC: model {{ score_model.auc }} vs rules {{ score_model.auc_rules }}. {{ 'In use.' if tenant.setting('score_model') else 'Not in use (rules are better).' }}</p>
+{% else %}<p class="small muted">Using hand-set rules. A logistic regression is trained weekly once there are 500 won/lost leads.</p>{% endif %}</div>
+<div class="card"><h2 style="margin-top:0">Decision model (experimental)</h2>
+{% if decision %}<p class="small">{{ decision|tojson }}</p>{% else %}<p class="small muted">Not trained. Run <code>python -m app.decision.train --tenant {{ tenant.id }}</code>; it is switched on only if it beats logistic regression on held-out weeks.</p>{% endif %}</div>
+</div>
+{% endblock %}

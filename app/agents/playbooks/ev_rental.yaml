@@ -1,0 +1,25 @@
+industry: ev_rental
+greeting: "Hi! I'm Kavya, an AI assistant from {company}. I can get you started with an EV on rent."
+questions:
+  - {key: city, ask: "Which city do you want to ride in?", type: text}
+  - key: work_type
+    ask: "What will you use it for? (e.g. food delivery, e-commerce delivery, personal)"
+    type: choice
+    options: ["Food delivery", "E-commerce delivery", "Ride-hailing", "Personal"]
+  - {key: daily_km, ask: "How many kilometres do you ride in a day?", type: number}
+  - {key: has_license, ask: "Do you have a valid driving licence?", type: yes_no}
+  - key: timeline
+    ask: "When do you want to start?"
+    type: choice
+    options: ["Today", "This week", "Later"]
+disqualify_if: [ "has_license == no" ]
+fast_timelines: ["Today", "This week"]
+tools: [search_catalog, request_kyc_document, create_booking, create_payment_link]
+booking_kind: call_back
+handoff_score: 60
+kyc_documents: [aadhaar, driving_license, selfie]
+recurring_payment:
+  amount: 1500
+  every_days: 7
+  purpose: "Weekly EV rental"
+faq_hint: "Rental plans, deposit, battery swap stations, breakdown support, weekly payment."

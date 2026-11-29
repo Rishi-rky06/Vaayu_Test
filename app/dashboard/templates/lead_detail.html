@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Lead #{{ lead.id }}{% endblock %}
+{% block content %}
+<h1>{{ lead.contact.name or lead.contact.phone }} <span class="chip">{{ lead.stage }}</span> <span class="score {{ 'hot' if lead.score >= 70 }}">{{ lead.score }}</span></h1>
+<div class="grid3">
+  <div class="card">
+    <h2 style="margin-top:0">Contact</h2>
+    <p>{{ lead.contact.phone }}<br>{{ lead.contact.email or '' }}<br>{{ lead.contact.city or '' }} {{ lead.contact.pincode or '' }}</p>
+    <p class="small">Source: {{ lead.source or '-' }}<br>Opted in: {{ 'yes' if lead.contact.opted_in else 'no' }} {{ lead.contact.opt_in_source or '' }}<br>Created {{ lead.created_at|dt }}</p>
+    {% if conv %}<p><a href="/inbox/{{ conv.id }}">Open chat</a> <span class="chip {{ conv.mode }}">{{ conv.mode }}</span></p>{% endif %}
+    {% if lead.suggested_action %}<p><strong>Suggested next step:</strong> {{ lead.suggested_action|replace('_',' ') }}</p>{% endif %}
+    {% if lead.lost_reason %}<p class="small">Lost reason: {{ lead.lost_reason }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Answers</h2>
+    <table>{% for q in pb.questions %}<tr><td class="small muted">{{ q.ask }}</td><td>{{ lead.answers.get(q.key, '—') }}</td></tr>{% endfor %}
+    {% for k, v in lead.answers.items() if k not in pb.questions|map(attribute='key')|list %}<tr><td class="small muted">{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Actions</h2>
+    <form method="post" action="/leads/{{ lead.id }}/stage" class="row">
+      <select name="stage">{% for s in stages %}<option {{ 'selected' if s==lead.stage }}>{{ s }}</option>{% endfor %}</select>
+      <input name="reason" placeholder="Reason (optional)"><button>Set stage</button></form>
+    {% if user.role != 'dealer' %}
+    <form method="post" action="/leads/{{ lead.id }}/assign" class="row" style="margin-top:8px">
+      <select name="dealer_id"><option value="">No dealer</option>{% for d in dealers %}<option value="{{ d.id }}" {{ 'selected' if d.id==lead.dealer_id }}>{{ d.name }}</option>{% endfor %}</select>
+      <select name="owner_user_id"><option value="">No owner</option>{% for u in team %}<option value="{{ u.id }}" {{ 'selected' if u.id==lead.owner_user_id }}>{{ u.name or u.email }}</option>{% endfor %}</select>
+      <button class="ghost">Assign</button></form>
+    {% endif %}
+    <form method="post" action="/leads/{{ lead.id }}/action" class="row" style="margin-top:8px">
+      <select name="action"><option value="call">Called</option><option value="discount">Offered discount</option><option value="reminder">Sent reminder</option><option value="note">Note</option></select>
+      <input name="note" placeholder="Note"><button class="ghost">Log</button></form>
+  </div>
+</div>
+
+<div class="grid2">
+  <div>
+    {% if quotes %}<div class="card"><h2 style="margin-top:0">Quotes</h2><table>{% for q in quotes %}<tr><td>#{{ q.id }}</td><td>{{ q.total|money }}</td><td>{{ q.status }}</td><td>{% if q.pdf_url %}<a href="{{ q.pdf_url }}" target="_blank">PDF</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+    {% if bookings %}<div class="card"><h2 style="margin-top:0">Bookings</h2><table>{% for b in bookings %}<tr><td>{{ b.kind|replace('_',' ') }}</td><td>{{ b.slot_at|dt }}</td><td>{{ b.status }}</td><td class="small">{{ b.address or '' }}</td></tr>{% endfor %}</table></div>{% endif %}
+    {% if payments %}<div class="card"><h2 style="margin-top:0">Payments</h2><table>{% for p in payments %}<tr><td>{{ p.amount|money }}</td><td>{{ p.purpose or '' }}</td><td>{{ p.status }}</td><td>{% if p.link_url %}<a href="{{ p.link_url }}" target="_blank">link</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+    {% if offers %}<div class="card"><h2 style="margin-top:0">Finance offers shown</h2><table>{% for o in offers %}<tr><td>{{ o.lender }}</td><td>{{ o.amount|money }}</td><td>{{ o.tenure }} mo @ {{ o.rate }}%</td><td>EMI {{ o.emi|money }}</td></tr>{% endfor %}</table></div>{% endif %}
+    {% if docs and user.role != 'dealer' %}<div class="card"><h2 style="margin-top:0">KYC documents</h2><table>{% for d in docs %}<tr><td>{{ d.doc_type }}</td><td>{{ d.status }}</td><td><a href="/documents/{{ d.id }}" target="_blank">View (5-min link)</a></td>
+      <td><form class="inline" method="post" action="/documents/{{ d.id }}/status"><button class="ghost" name="status" value="verified">Verify</button> <button class="ghost" name="status" value="rejected">Reject</button></form></td></tr>{% endfor %}</table></div>{% endif %}
+    {% if tickets %}<div class="card"><h2 style="margin-top:0">Tickets</h2><table>{% for t in tickets %}<tr><td>#{{ t.id }}</td><td>{{ t.kind }}</td><td>{{ t.status }}</td><td class="small">{{ t.notes }}</td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Timeline</h2>
+    <table>{% for e in events %}<tr><td class="small muted" style="white-space:nowrap">{{ e.at|dt('%d %b %I:%M %p') }}</td><td>{{ e.type|replace('_',' ') }}</td><td class="small muted">{{ e.data|tojson if e.data else '' }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

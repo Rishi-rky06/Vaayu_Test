@@ -1,0 +1,25 @@
+industry: ev
+greeting: "Hi! I'm Kavya, an AI assistant from {company}. I can help you pick an EV, see EMI options and book a test ride."
+questions:
+  - key: usage
+    ask: "Will you use the vehicle for personal use or for business (delivery / commercial)?"
+    type: choice
+    options: ["Personal", "Business"]
+  - {key: budget, ask: "What is your budget for the vehicle (in ₹)?", type: number}
+  - {key: daily_km, ask: "How many kilometres do you ride in a day, roughly?", type: number}
+  - {key: city, ask: "Which city are you in?", type: text}
+  - key: timeline
+    ask: "When are you planning to buy?"
+    type: choice
+    options: ["This week", "Within a month", "1-3 months", "Just exploring"]
+disqualify_if: []
+fast_timelines: ["This week", "Within a month"]
+budget_key: budget
+tools: [search_catalog, calc_emi, create_finance_offer, create_booking, create_quote, create_payment_link]
+booking_kind: test_ride
+handoff_score: 70
+finance:
+  lenders:
+    - {name: "Partner Bank EV Loan", rate: 9.5, tenures: [12, 24, 36], max_amount: 300000, down_payment_pct: 10}
+    - {name: "Partner NBFC", rate: 13.0, tenures: [12, 18, 24], max_amount: 200000, down_payment_pct: 5}
+faq_hint: "Range, charging time, battery warranty, service network, FAME/state subsidy."

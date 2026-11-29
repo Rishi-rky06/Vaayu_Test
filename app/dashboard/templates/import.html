@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Import leads{% endblock %}
+{% block content %}
+<h1>Import leads</h1>
+{% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+{% if result %}
+<div class="card"><p><strong>{{ result.rows }}</strong> rows read · <strong>{{ result.created }}</strong> new contacts · {{ result.updated }} existing · {{ result.skipped }} skipped</p>
+  {% if result.errors %}<ul class="small">{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <a href="/leads">Go to leads</a></div>
+{% endif %}
+<form class="card" method="post" action="/leads/import" enctype="multipart/form-data">
+  <p>Upload an Excel (.xlsx) or CSV file with a header row. Recognised columns: Phone / Mobile (required), Name, City, Pincode, Email, Source. Phone numbers are normalised to +91 format and de-duplicated. Exports from LinkedIn, Apollo and tradeshow lists work the same way.</p>
+  <div class="row">
+    <label>File<input type="file" name="file" accept=".xlsx,.csv"></label>
+    <span class="muted">or</span>
+    <label>Google Sheet URL (shared "anyone with link")<input name="sheet_url" size="50"></label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label>Source label<input name="source" value="excel_upload"></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="opted_in"> These contacts gave WhatsApp opt-in</label>
+    <label>Opt-in evidence (form, event, ...)<input name="opt_in_source"></label>
+  </div>
+  <p class="small muted">Only tick opt-in if each person agreed to receive WhatsApp messages from you. Broadcasts go only to opted-in contacts (WhatsApp policy and the DPDP Act).</p>
+  <button>Import</button>
+</form>
+{% endblock %}

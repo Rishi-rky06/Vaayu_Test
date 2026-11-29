@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between"><h1>Bookings</h1>
+  <a href="/bookings?past={{ 0 if past else 1 }}">{{ 'Upcoming only' if past else 'Include last 30 days' }}</a></div>
+{% for day, items in days.items() %}
+<div class="card"><h2 style="margin-top:0">{{ day }}</h2>
+<table>{% for b in items %}
+  <tr><td style="width:90px">{{ b.slot_at|dt('%I:%M %p') }}</td><td>{{ b.kind|replace('_',' ') }}</td>
+    <td><a href="/leads/{{ b.lead_id }}">{{ b.lead.contact.name or b.lead.contact.phone }}</a> · {{ b.lead.contact.phone }}</td>
+    <td class="small">{{ b.address or '' }}</td><td><span class="chip">{{ b.status }}</span></td>
+    <td><form class="inline" method="post" action="/bookings/{{ b.id }}/status">
+      <button class="ghost" name="status" value="done">Done</button> <button class="ghost" name="status" value="no_show">No-show</button> <button class="ghost" name="status" value="cancelled">Cancel</button></form></td></tr>
+{% endfor %}</table></div>
+{% else %}<p class="muted">No bookings.</p>{% endfor %}
+{% endblock %}

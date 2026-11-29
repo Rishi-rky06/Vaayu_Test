@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<div class="grid2">
+<form class="card" method="post" action="/settings/general">
+  <h2 style="margin-top:0">General</h2>
+  <div class="row">
+    <label>Company name<input name="name" value="{{ tenant.name }}"></label>
+    <label>Playbook<select name="playbook">{% for p in playbooks %}<option {{ 'selected' if p==tenant.playbook }}>{{ p }}</option>{% endfor %}</select></label>
+    <label>Autonomy<select name="autonomy"><option value="semi" {{ 'selected' if tenant.autonomy=='semi' }}>Semi (human approves quotes &amp; links)</option><option value="full" {{ 'selected' if tenant.autonomy=='full' }}>Full (AI sends them)</option></select></label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Hand-off score<input name="handoff_score" type="number" value="{{ tenant.setting('handoff_score', 70) }}" style="width:80px"></label>
+    <label>KYC retention (days)<input name="kyc_retention_days" type="number" value="{{ tenant.setting('kyc_retention_days', 180) }}" style="width:90px"></label>
+    <label>Monthly cost (₹, for analytics)<input name="monthly_cost" type="number" value="{{ tenant.setting('monthly_cost', 16667) }}" style="width:110px"></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="indiamart_opt_in" {{ 'checked' if tenant.setting('indiamart_opt_in') }}> Treat IndiaMART enquiries as opted in</label>
+  </div>
+  <h2>Templates used for each purpose (outside the 24h window)</h2>
+  <div class="row">
+    {% for key, label in [('welcome_template','Welcome (new imported/IndiaMART lead)'),('nudge_template','Nudge'),('nurture_template','Monthly nurture'),('quote_template','Quote ready'),('payment_template','Payment link'),('booking_template','Booking reminder'),('team_alert_template','Team alert')] %}
+    <label>{{ label }}<select name="{{ key }}"><option value="">—</option>{% for t in tpls %}<option {{ 'selected' if tenant.setting(key)==t.wa_name }}>{{ t.wa_name }}</option>{% endfor %}</select></label>
+    {% endfor %}
+  </div>
+  <div class="row">
+    <label>UPI ID (free payments without Razorpay)<input name="upi_id" value="{{ tenant.setting('upi_id') or '' }}" placeholder="name@okaxis"></label>
+    <label>UPI payee name<input name="upi_name" value="{{ tenant.setting('upi_name') or '' }}"></label>
+  </div>
+  <p><label class="small muted">Nudge text (inside the 24h window)</label><input name="nudge_text" value="{{ tenant.setting('nudge_text') or '' }}" style="width:100%"></p>
+  <p><label class="small muted">Quote terms (printed on PDFs)</label><textarea name="quote_terms" rows="2">{{ tenant.setting('quote_terms') or '' }}</textarea></p>
+  <p><label class="small muted">Campaign codes, one per line: CODE = source (for QR codes / wa.me links)</label>
+    <textarea name="campaigns" rows="3">{% for c, s in campaigns.items() %}{{ c }} = {{ s }}
+{% endfor %}</textarea></p>
+  {% for c in campaigns %}<a class="small" href="/campaigns/qr.png?code={{ c }}" target="_blank">QR for {{ c }}</a> {% endfor %}
+  <p><label class="small muted">Booking slots (JSON)</label><textarea name="slots" rows="2">{{ slots }}</textarea></p>
+  <p><label class="small muted">Playbook overrides (JSON, e.g. prices for the solar calculator or finance partners)</label><textarea name="overrides" rows="3">{{ overrides }}</textarea></p>
+  <button>Save</button>
+</form>
+
+<div>
+<form class="card" method="post" action="/settings/whatsapp">
+  <h2 style="margin-top:0">WhatsApp (Meta Cloud API)</h2>
+  <p class="small">Webhook URL for Meta: <code>{{ webhook_url }}</code> (verify token = WA_VERIFY_TOKEN in .env). Subscribe to the <em>messages</em> field.</p>
+  <div class="row">
+    <label>Phone number ID<input name="phone_number_id" value="{{ tenant.wa_phone_number_id or '' }}"></label>
+    <label>Business account ID<input name="business_account_id" value="{{ tenant.wa_business_account_id or '' }}"></label>
+    <label>Display number<input name="display_phone" value="{{ tenant.wa_display_phone or '' }}" placeholder="+91..."></label>
+  </div>
+  <p><label class="small muted">Permanent access token {{ '(saved, leave empty to keep)' if has_token }}</label><input name="token" type="password" style="width:100%"></p>
+  <button>Save WhatsApp</button>
+</form>
+
+<form class="card" method="post" action="/settings/integrations">
+  <h2 style="margin-top:0">Integrations</h2>
+  <p class="small">Razorpay webhook URL: <code>{{ razorpay_webhook }}</code> (events: payment_link.paid, expired, cancelled)</p>
+  <p><label class="small muted">IndiaMART CRM key {{ '(saved)' if has_indiamart }}</label><input name="indiamart_key" type="password" style="width:100%"></p>
+  <p><label class="small muted">Outbound webhook URL (stage changes → your CRM/ERP/DMS)</label><input name="outbound_webhook_url" value="{{ tenant.setting('outbound_webhook_url') or '' }}" style="width:100%"></p>
+  <p><label class="small muted">Outbound webhook secret (HMAC in X-Kavya-Signature)</label><input name="outbound_webhook_secret" type="password" style="width:100%"></p>
+  <p><label class="small muted">Google Sheet ID for lead export</label><input name="google_sheet_id" value="{{ tenant.setting('google_sheet_id') or '' }}" style="width:100%"></p>
+  <button>Save integrations</button>
+</form>
+{% if has_indiamart %}<form method="post" action="/settings/indiamart/poll"><button class="ghost">Pull IndiaMART leads now</button></form>{% endif %}
+</div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Team</h2>
+  <table><tr><th>Email</th><th>Name</th><th>Role</th><th>Dealer</th><th>Alert phone</th><th>Active</th><th></th></tr>
+  {% for u in team %}<tr><td>{{ u.email }}</td><td>{{ u.name or '' }}</td><td>{{ u.role }}</td><td>{{ (dealers|selectattr('id','equalto',u.dealer_id)|map(attribute='name')|first) or '' }}</td><td>{{ u.phone or '' }}</td><td>{{ 'yes' if u.active else 'no' }}</td>
+    <td>{% if u.id != user.id %}<form class="inline" method="post" action="/settings/team/{{ u.id }}/toggle"><button class="ghost">{{ 'Disable' if u.active else 'Enable' }}</button></form>{% endif %}</td></tr>{% endfor %}</table>
+  <form method="post" action="/settings/team" class="row" style="margin-top:10px">
+    <label>Email<input name="email" type="email" required></label><label>Name<input name="name"></label>
+    <label>Password (10+ chars)<input name="password" type="password" required minlength="10"></label>
+    <label>Role<select name="role"><option>agent</option><option>admin</option><option>dealer</option></select></label>
+    <label>Dealer (for dealer logins)<select name="dealer_id"><option value="">—</option>{% for d in dealers %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>WhatsApp for hot-lead alerts<input name="phone"></label><button>Add</button>
+  </form>
+</div>
+<form class="card row" method="post" action="/settings/password">
+  <h2 style="margin:0;width:100%">Change my password</h2>
+  <label>Current<input name="current" type="password" required></label><label>New (10+ chars)<input name="new" type="password" required minlength="10"></label><button>Change</button>
+</form>
+{% endblock %}

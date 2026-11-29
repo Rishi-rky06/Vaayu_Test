@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments &amp; approvals</h1>
+{% if not razorpay and not upi %}<div class="flash err">No payment method set. Add Razorpay keys, or a UPI ID in Settings / .env.</div>
+{% elif not razorpay %}<p class="flash">Collecting by UPI QR code to <strong>{{ upi[0] }}</strong>. Payments are not confirmed automatically: check your UPI app or bank, then click <em>Mark paid</em>.</p>{% endif %}
+<p class="muted">Autonomy is <strong>{{ tenant.autonomy }}</strong>. In semi mode the AI drafts quotes and payment links and they wait here for approval.</p>
+<div class="grid2">
+<div class="card"><h2 style="margin-top:0">Quotes waiting for approval</h2>
+<table>{% for q in pending_quotes %}<tr><td>#{{ q.id }}</td><td><a href="/leads/{{ q.lead_id }}">{{ q.lead.contact.name or q.lead.contact.phone }}</a></td><td>{{ q.total|money }}</td>
+  <td class="small">{% for it in q.items %}{{ it.qty }} × {{ it.name }}<br>{% endfor %}</td><td>{% if q.pdf_url %}<a href="{{ q.pdf_url }}" target="_blank">PDF</a>{% endif %}</td>
+  <td><form class="inline" method="post" action="/quotes/{{ q.id }}/approve"><button>Approve &amp; send</button></form>
+      <form class="inline" method="post" action="/quotes/{{ q.id }}/reject"><button class="ghost">Reject</button></form></td></tr>
+{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Payment links waiting for approval</h2>
+<table>{% for p in pending_payments %}<tr><td><a href="/leads/{{ p.lead_id }}">{{ p.lead.contact.name or p.lead.contact.phone }}</a></td><td>{{ p.amount|money }}</td><td class="small">{{ p.purpose or '' }}</td>
+  <td><form class="inline" method="post" action="/payments/{{ p.id }}/approve"><button>Approve &amp; send</button></form>
+      <form class="inline" method="post" action="/payments/{{ p.id }}/cancel"><button class="ghost">Cancel</button></form></td></tr>
+{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table></div>
+</div>
+<h2>All payment links</h2>
+<table><tr><th>Customer</th><th>Amount</th><th>Purpose</th><th>Status</th><th>Due</th><th>Paid</th><th></th></tr>
+{% for p in payments %}<tr><td><a href="/leads/{{ p.lead_id }}">{{ p.lead.contact.name or p.lead.contact.phone }}</a></td><td>{{ p.amount|money }}</td><td class="small">{{ p.purpose or '' }}</td>
+  <td><span class="chip">{{ 'overdue' if p.status == 'created' and p.due_at and p.due_at < now else p.status }}</span></td><td class="small">{{ p.due_at|dt('%d %b') }}</td><td class="small">{{ p.paid_at|dt('%d %b') }}</td>
+  <td>{% if p.link_url %}<a href="{{ p.link_url }}" target="_blank">link</a>{% endif %}
+    {% if p.status == 'created' %}<form class="inline" method="post" action="/payments/{{ p.id }}/mark_paid"><button class="ghost">Mark paid</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No payment links yet.</td></tr>{% endfor %}</table>
+{% endblock %}

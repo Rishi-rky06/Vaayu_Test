@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Dealers{% endblock %}
+{% block content %}
+<h1>Dealers &amp; partners</h1>
+{% if user.role == 'admin' %}
+<form class="card row" method="post" action="/dealers">
+  <label>Name<input name="name" required></label>
+  <label>Region (cities or 3-digit PIN prefixes, comma-separated)<input name="region" size="40" placeholder="Pune, Mumbai, 411"></label>
+  <label>Phone<input name="phone"></label><button>Add dealer</button>
+</form>
+{% endif %}
+<p class="muted small">Qualified leads are assigned automatically to the dealer whose region matches the lead's city or PIN prefix. Add a dealer login under Settings → Team so they see only their leads.</p>
+<table><tr><th>Dealer</th><th>Region</th><th>Phone</th><th>Leads</th><th>Won</th><th>Conversion</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="/leads?dealer={{ r.d.id }}">{{ r.d.name }}</a></td><td>{{ r.d.region or '' }}</td><td>{{ r.d.phone or '' }}</td><td>{{ r.total }}</td><td>{{ r.won }}</td><td>{{ '%.1f'|format(r.rate) }}%</td>
+  <td>{% if user.role == 'admin' %}<form class="inline" method="post" action="/dealers/{{ r.d.id }}/delete"><button class="ghost">Remove</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No dealers.</td></tr>{% endfor %}</table>
+{% endblock %}

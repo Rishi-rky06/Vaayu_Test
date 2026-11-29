@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<div class="inbox">
+  <div class="convs">
+    <form method="get" action="/inbox" style="padding:8px;display:flex;gap:6px">
+      <input name="q" value="{{ q }}" placeholder="Search name or phone" style="flex:1">
+      <select name="mode"><option value="">All</option><option value="ai" {{ 'selected' if mode=='ai' }}>AI</option><option value="human" {{ 'selected' if mode=='human' }}>Human</option></select>
+    </form>
+    {% for c in convs %}
+    <a href="/inbox/{{ c.id }}" class="{{ 'on' if active and active.id == c.id }}">
+      <strong>{{ c.contact.name or c.contact.phone }}</strong>
+      <span class="chip {{ c.mode }}">{{ c.mode|upper }}</span>{% if c.unread %} <span class="chip">{{ c.unread }} new</span>{% endif %}
+      <div class="small muted">{{ c.contact.phone }} · {{ c.last_message_at|dt('%d %b %I:%M %p') }}</div>
+    </a>
+    {% else %}<p class="muted" style="padding:12px">No conversations yet.</p>{% endfor %}
+  </div>
+
+  {% if active %}
+  <div class="chat">
+    <div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center">
+      <strong>{{ active.contact.name or active.contact.phone }}</strong>
+      <span class="chip {{ active.mode }}">{{ active.mode|upper }}</span>
+      {% if not in_window %}<span class="chip human">24h window closed: templates only</span>{% endif %}
+      <span style="margin-left:auto"></span>
+      {% if active.mode == 'ai' %}
+      <form class="inline" method="post" action="/inbox/{{ active.id }}/takeover"><button class="ghost">Take over</button></form>
+      {% else %}
+      <form class="inline" method="post" action="/inbox/{{ active.id }}/release"><button class="ghost">Release to AI</button></form>
+      {% endif %}
+    </div>
+    <div class="msgs" id="msgs" hx-get="/inbox/{{ active.id }}/messages" hx-trigger="every 5s" hx-swap="innerHTML">
+      {% include "_messages.html" %}
+    </div>
+    <div class="composer">
+      {% if in_window %}
+      <form method="post" action="/inbox/{{ active.id }}/send" class="row">
+        <textarea name="text" rows="2" required placeholder="Type a reply (sending takes over from the AI)" style="flex:1"></textarea>
+        <button>Send</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/inbox/{{ active.id }}/template" class="row" style="margin-top:6px">
+        <select name="template_id" required>{% for t in tpls %}<option value="{{ t.id }}">{{ t.wa_name }} ({{ t.language }})</option>{% else %}<option value="">No approved templates</option>{% endfor %}</select>
+        <input name="params" placeholder="Params: {name} | value2" style="flex:1">
+        <button class="ghost">Send template</button>
+      </form>
+    </div>
+  </div>
+  <div class="facts card">
+    {% if lead %}
+    <h2 style="margin-top:0"><a href="/leads/{{ lead.id }}">Lead #{{ lead.id }}</a></h2>
+    <p><span class="chip">{{ lead.stage }}</span> Score <span class="score {{ 'hot' if lead.score >= 70 }}">{{ lead.score }}</span></p>
+    <p class="small">{{ active.contact.phone }}<br>{{ active.contact.city or '' }} {{ active.contact.pincode or '' }}<br>Source: {{ lead.source or '-' }}<br>Opted in: {{ 'yes' if active.contact.opted_in else 'no' }}</p>
+    {% if lead.suggested_action %}<p><strong>Suggested next step:</strong> {{ lead.suggested_action|replace('_',' ') }}</p>{% endif %}
+    <h2>Answers</h2>
+    <table>{% for q in pb.questions %}<tr><td class="small muted">{{ q.key }}</td><td>{{ lead.answers.get(q.key, '—') }}</td></tr>{% endfor %}</table>
+    {% if active.summary %}<h2>Summary</h2><p class="small" style="white-space:pre-wrap">{{ active.summary }}</p>{% endif %}
+    {% if active.state.get('handoff_reason') %}<p class="small"><strong>Handoff reason:</strong> {{ active.state.get('handoff_reason') }}</p>{% endif %}
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="chat" style="align-items:center;justify-content:center"><p class="muted">Pick a conversation.</p></div><div></div>
+  {% endif %}
+</div>
+{% if active %}<script>const m=document.getElementById('msgs');m.scrollTop=m.scrollHeight;document.body.addEventListener('htmx:afterSwap',()=>{m.scrollTop=m.scrollHeight});</script>{% endif %}
+{% endblock %}

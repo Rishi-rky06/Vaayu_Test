@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Kavya{% endblock %}{% if tenant %} · {{ tenant.name }}{% endif %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body>
+{% if user %}
+{% set path = request.url.path %}
+<header>
+  <a class="brand" href="/">Kavya</a>
+  <nav>
+    <a href="/inbox" class="{{ 'on' if path.startswith('/inbox') }}">Inbox</a>
+    <a href="/leads" class="{{ 'on' if path.startswith('/leads') }}">Leads</a>
+    <a href="/bookings" class="{{ 'on' if path.startswith('/bookings') }}">Bookings</a>
+    {% if user.role != 'dealer' %}
+    <a href="/broadcasts" class="{{ 'on' if path.startswith('/broadcasts') }}">Broadcasts</a>
+    <a href="/templates" class="{{ 'on' if path.startswith('/templates') }}">Templates</a>
+    <a href="/catalogue" class="{{ 'on' if path.startswith('/catalogue') }}">Catalogue</a>
+    <a href="/payments" class="{{ 'on' if path.startswith('/payments') }}">Payments</a>
+    <a href="/tickets" class="{{ 'on' if path.startswith('/tickets') }}">Tickets</a>
+    <a href="/dealers" class="{{ 'on' if path.startswith('/dealers') }}">Dealers</a>
+    <a href="/analytics" class="{{ 'on' if path.startswith('/analytics') }}">Analytics</a>
+    {% endif %}
+    {% if user.role == 'admin' %}<a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Settings</a>{% endif %}
+  </nav>
+  <div class="me"><span>{{ tenant.name if tenant }} · {{ user.email }}</span>
+    <form class="inline" method="post" action="/logout"><button class="ghost">Log out</button></form></div>
+</header>
+{% endif %}
+<main>
+{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

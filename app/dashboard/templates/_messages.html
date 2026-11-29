@@ -1,0 +1,5 @@
+{% for m in msgs %}
+<div class="bubble {{ m.direction }}">{{ m.body or '[' ~ m.type ~ ']' }}
+  <div class="meta">{{ m.created_at|dt('%d %b %I:%M %p') }}{% if m.direction == 'out' %} · {{ m.sent_by }} · {{ m.status }}{% if m.error %} · <span title="{{ m.error }}">error</span>{% endif %}{% endif %}</div>
+</div>
+{% endfor %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between"><h1>Leads <span class="muted">({{ total }})</span></h1>
+  <div class="row">
+    {% if user.role != 'dealer' %}<a class="btn ghost" href="/leads/import">Import</a>{% endif %}
+    <a class="btn ghost" href="/leads/export.csv?{{ request.url.query }}">Export CSV</a>
+    {% if user.role == 'admin' %}<form class="inline" method="post" action="/leads/export/sheets"><button class="ghost">Export to Google Sheets</button></form>{% endif %}
+  </div></div>
+<form method="get" class="card row">
+  <label>Search<input name="q" value="{{ f.q }}"></label>
+  <label>Stage<select name="stage"><option value="">Any</option>{% for s in stages %}<option {{ 'selected' if f.stage==s }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Source<select name="source"><option value="">Any</option>{% for s in sources %}<option {{ 'selected' if f.source==s }}>{{ s }}</option>{% endfor %}</select></label>
+  {% if user.role != 'dealer' %}<label>Dealer<select name="dealer"><option value="">Any</option>{% for d in dealers %}<option value="{{ d.id }}" {{ 'selected' if f.dealer==d.id|string }}>{{ d.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label>City<input name="city" value="{{ f.city }}"></label>
+  <button>Filter</button>
+</form>
+<table>
+  <tr><th>Score</th><th>Name</th><th>Phone</th><th>City</th><th>Stage</th><th>Source</th><th>Dealer</th><th>Next step</th><th>Last activity</th></tr>
+  {% for l in leads %}
+  <tr>
+    <td class="score {{ 'hot' if l.score >= 70 }}">{{ l.score }}</td>
+    <td><a href="/leads/{{ l.id }}">{{ l.contact.name or '—' }}</a></td>
+    <td>{{ l.contact.phone }}</td><td>{{ l.contact.city or '' }}</td>
+    <td><span class="chip">{{ l.stage }}</span></td><td>{{ l.source or '' }}</td>
+    <td>{{ dealer_names.get(l.dealer_id, '') }}</td><td>{{ (l.suggested_action or '')|replace('_',' ') }}</td>
+    <td class="small">{{ l.last_activity_at|dt('%d %b %I:%M %p') }}</td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="muted">No leads match.</td></tr>{% endfor %}
+</table>
+<p>{% for p in range(1, pages + 1) %}{% if p == page %}<strong>{{ p }}</strong>{% else %}<a href="?page={{ p }}&stage={{ f.stage }}&source={{ f.source }}&dealer={{ f.dealer }}&city={{ f.city }}&q={{ f.q }}">{{ p }}</a>{% endif %} {% endfor %}</p>
+{% endblock %}

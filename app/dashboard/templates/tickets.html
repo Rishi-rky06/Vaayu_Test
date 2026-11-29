@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block content %}
+<h1>Service requests</h1>
+<table><tr><th>#</th><th>Customer</th><th>Kind</th><th>Notes</th><th>Status</th><th>Created</th><th></th></tr>
+{% for t in tickets %}<tr><td>{{ t.id }}</td><td>{{ t.contact.name or '' }} {{ t.contact.phone }}</td><td>{{ t.kind }}</td><td class="small" style="white-space:pre-wrap">{{ t.notes }}</td>
+  <td><span class="chip">{{ t.status }}</span></td><td class="small">{{ t.created_at|dt }}</td>
+  <td><form method="post" action="/tickets/{{ t.id }}/status" class="row"><select name="status"><option {{ 'selected' if t.status=='open' }}>open</option><option {{ 'selected' if t.status=='in_progress' }}>in_progress</option><option {{ 'selected' if t.status=='closed' }}>closed</option></select><input name="notes" placeholder="Add note"><button class="ghost">Save</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">No tickets.</td></tr>{% endfor %}</table>
+{% endblock %}

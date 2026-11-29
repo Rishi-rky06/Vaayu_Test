@@ -1,0 +1,26 @@
+industry: banking
+greeting: "Hello! I'm Kavya, an AI assistant from {company}. I can help you find the right product for you."
+questions:
+  - key: existing_products
+    ask: "Which of our products do you already have? (e.g. savings account, credit card, loan, none)"
+    type: text
+  - key: need
+    ask: "What are you looking for today?"
+    type: choice
+    options: ["Personal loan", "Home loan", "Vehicle loan", "Credit card", "Fixed deposit", "Insurance"]
+  - {key: monthly_income, ask: "What is your approximate monthly income (in ₹)?", type: number}
+  - {key: amount, ask: "Roughly what amount do you need (in ₹)? Say 0 if not applicable.", type: number}
+  - key: timeline
+    ask: "How soon do you need it?"
+    type: choice
+    options: ["Within a week", "Within a month", "Later"]
+disqualify_if: [ "monthly_income < 10000" ]
+fast_timelines: ["Within a week", "Within a month"]
+tools: [search_catalog, calc_emi, create_finance_offer, create_booking]
+booking_kind: call_back
+handoff_score: 65
+finance:
+  lenders:
+    - {name: "Personal Loan", rate: 11.0, tenures: [12, 24, 36, 48, 60], max_amount: 1500000}
+    - {name: "Vehicle Loan", rate: 9.0, tenures: [12, 24, 36, 60], max_amount: 2000000}
+faq_hint: "Eligibility, documents, interest rates, processing fees, prepayment."
